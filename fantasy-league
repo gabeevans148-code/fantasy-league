@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fantasy League</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Fantasy League</h1>
+    <div class="nav">
+        <a href="teams.html">Teams</a>
+        <a href="players.html">Players</a>
+        <a href="standings.html">Standings</a>
+        <a href="draft.html">Draft</a>
+        <a href="trades.html">Trades</a>
+        <a href="tradehistory.html">Trade History</a>
+        <a href="freeagency.html">Free Agency</a>
+        <a href="waivers.html">Waivers</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="admin.html">Admin</a>
+    </div>
+
+    <div class="container">
+        <p>Welcome to your custom fantasy league.</p>
+    </div>
+</body>
+</html>
+body {
+    font-family: Arial, sans-serif;
+    margin: 40px;
+    background: #f5f5f5;
+}
+
+h1, h2, h3 {
+    text-align: center;
+}
+
+.nav {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.nav a {
+    margin: 0 10px;
+    text-decoration: none;
+    color: #333;
+    font-weight: bold;
+}
+
+.container {
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+button {
+    padding: 8px 12px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+input, select {
+    padding: 8px;
+    width: 100%;
+    margin: 5px 0;
+}
+
+label {
+    margin-top: 10px;
+    display: block;
+}
+
+// Data storage
+let players = JSON.parse(localStorage.getItem("players")) || [];
+let teams = JSON.parse(localStorage.getItem("teams")) || [];
+let standings = JSON.parse(localStorage.getItem("standings")) || [];
+let trades = JSON.parse(localStorage.getItem("trades")) || [];
+let tradeHistory = JSON.parse(localStorage.getItem("tradeHistory")) || [];
+let waivers = JSON.parse(localStorage.getItem("waivers")) || [];
+let matchups = JSON.parse(localStorage.getItem("matchups")) || [];
+
+// Scoring rules
+function calculatePoints(stats) {
+    return (stats.goals * 50) +
+           (stats.assists * 25) +
+           (stats.saves * 25) +
+           (stats.shots * 10) +
+           (stats.demos * 5);
+}
+
+function saveDB() {
+    localStorage.setItem("players", JSON.stringify(players));
+    localStorage.setItem("teams", JSON.stringify(teams));
+    localStorage.setItem("standings", JSON.stringify(standings));
+    localStorage.setItem("trades", JSON.stringify(trades));
+    localStorage.setItem("tradeHistory", JSON.stringify(tradeHistory));
+    localStorage.setItem("waivers", JSON.stringify(waivers));
+    localStorage.setItem("matchups", JSON.stringify(matchups));
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Players</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Players</h1>
+<div class="container">
+    <h2>Add Player</h2>
+    <input id="pname" placeholder="Player Name">
+    <input id="ppos" placeholder="Position (PG/SG/SF/PF/C)">
+    <button onclick="addPlayer()">Add Player</button>
+
+    <h2>Player List</h2>
+    <div id="playerList"></div>
+</div>
+
+<script src="script.js"></script>
+<script>
+function addPlayer() {
+    players.push({
+        name: pname.value,
+        position: ppos.value,
+        stats: { goals: 0, assists: 0, saves: 0, shots: 0, demos: 0 },
+        points: 0,
+        team: null,
+        contract: { years: 1, salary: 0 }
+    });
+    saveDB();
+    loadPlayers();
+}
+
+function loadPlayers() {
+    playerList.innerHTML = players.map((p, i) =>
+        `<p>${p.name} (${p.position}) — ${p.points} pts — Team: ${p.team || "Free"} — Contract: ${p.contract.years} yrs, $${p.contract.salary}</p>`
+    ).join("");
+}
+loadPlayers();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Players</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Players</h1>
+<div class="container">
+    <h2>Add Player</h2>
+    <input id="pname" placeholder="Player Name">
+    <input id="ppos" placeholder="Position (PG/SG/SF/PF/C)">
+    <button onclick="addPlayer()">Add Player</button>
+
+    <h2>Player List</h2>
+    <div id="playerList"></div>
+</div>
+
+<script src="script.js"></script>
+<script>
+function addPlayer() {
+    players.push({
+        name: pname.value,
+        position: ppos.value,
+        stats: { goals: 0, assists: 0, saves: 0, shots: 0, demos: 0 },
+        points: 0,
+        team: null,
+        contract: { years: 1, salary: 0 }
+    });
+    saveDB();
+    loadPlayers();
+}
+
+function loadPlayers() {
+    playerList.innerHTML = players.map((p, i) =>
+        `<p>${p.name} (${p.position}) — ${p.points} pts — Team: ${p.team || "Free"} — Contract: ${p.contract.years} yrs, $${p.contract.salary}</p>`
+    ).join("");
+}
+loadPlayers();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Standings</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Standings</h1>
+
+<div class="container" id="standTable"></div>
+
+<script src="script.js"></script>
+<script>
+function totalPointsOfTeam(team) {
+    return team.players.reduce((sum, pid) => {
+        let p = players[pid];
+        return sum + (p ? p.points : 0);
+    }, 0);
+}
+
+function loadStandings() {
+    let sorted = [...teams].sort((a, b) =>
+        totalPointsOfTeam(b) - totalPointsOfTeam(a)
+    );
+
+    standTable.innerHTML = sorted.map(t =>
+        `<p>${t.name} — ${totalPointsOfTeam(t)} pts</p>`
+    ).join("");
+}
+
+loadStandings();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Draft</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Manual Draft</h1>
+<div class="container">
+
+    <h2>Select Team</h2>
+    <select id="teamSelect"></select>
+
+    <h2>Select Player</h2>
+    <select id="draftPlayer"></select>
+
+    <button onclick="assignPlayer()">Assign Player</button>
+
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadData() {
+    teamSelect.innerHTML = teams.map((t,i)=>
+        `<option value="${i}">${t.name}</option>`
+    ).join("");
+
+    draftPlayer.innerHTML = players
+        .filter(p => p.team === null)
+        .map((p,i) => `<option value="${i}">${p.name}</option>`)
+        .join("");
+}
+
+function assignPlayer() {
+    let t = Number(teamSelect.value);
+    let p = Number(draftPlayer.value);
+
+    teams[t].players.push(p);
+    players[p].team = teams[t].name;
+
+    saveDB();
+    loadData();
+    alert("Player assigned to " + teams[t].name);
+}
+
+loadData();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trades</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Trades</h1>
+
+<div class="container">
+    <h2>Propose Trade</h2>
+
+    <label>Your Team:</label>
+    <select id="teamA"></select>
+
+    <label>Their Team:</label>
+    <select id="teamB"></select>
+
+    <label>Send Player:</label>
+    <select id="playerA"></select>
+
+    <label>Receive Player:</label>
+    <select id="playerB"></select>
+
+    <button onclick="submitTrade()">Send Trade Proposal</button>
+
+    <h2>Pending Trades</h2>
+    <div id="tradeList"></div>
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadTradeUI() {
+    teamA.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+    teamB.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+
+    updatePlayerLists();
+    loadTrades();
+}
+
+function updatePlayerLists() {
+    let ta = Number(teamA.value);
+    let tb = Number(teamB.value);
+
+    playerA.innerHTML = teams[ta].players.map(pid =>
+        `<option value="${pid}">${players[pid].name}</option>`
+    ).join("");
+
+    playerB.innerHTML = teams[tb].players.map(pid =>
+        `<option value="${pid}">${players[pid].name}</option>`
+    ).join("");
+}
+
+teamA.onchange = updatePlayerLists;
+teamB.onchange = updatePlayerLists;
+
+function submitTrade() {
+    trades.push({
+        fromTeam: Number(teamA.value),
+        toTeam: Number(teamB.value),
+        givePlayer: Number(playerA.value),
+        receivePlayer: Number(playerB.value),
+        status: "pending"
+    });
+    saveDB();
+    loadTrades();
+}
+
+function loadTrades() {
+    tradeList.innerHTML = trades.map((t,i)=>
+        `<p><b>${teams[t.fromTeam].name}</b> offers <b>${players[t.givePlayer].name}</b> for <b>${players[t.receivePlayer].name}</b> from <b>${teams[t.toTeam].name}</b><br>Status: ${t.status}` +
+        (t.status === "pending" ?
+         ` <button onclick="approveTrade(${i})">Approve</button> <button onclick="rejectTrade(${i})">Reject</button>` : "") +
+        `</p>`
+    ).join("");
+}
+
+function approveTrade(i) {
+    let t = trades[i];
+    let from = teams[t.fromTeam];
+    let to   = teams[t.toTeam];
+
+    from.players = from.players.filter(pid => pid !== t.givePlayer);
+    to.players   = to.players.filter(pid => pid !== t.receivePlayer);
+
+    from.players.push(t.receivePlayer);
+    to.players.push(t.givePlayer);
+
+    players[t.givePlayer].team = teams[t.toTeam].name;
+    players[t.receivePlayer].team = teams[t.fromTeam].name;
+
+    trades[i].status = "approved";
+    tradeHistory.push({ ...t, date: new Date().toLocaleString() });
+    saveDB();
+    loadTrades();
+}
+
+function rejectTrade(i) {
+    trades[i].status = "rejected";
+    saveDB();
+    loadTrades();
+}
+
+loadTradeUI();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Trade History</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Trade History</h1>
+
+<div class="container" id="history"></div>
+
+<script src="script.js"></script>
+<script>
+function loadHistory() {
+    history.innerHTML = tradeHistory.length === 0
+        ? "<p>No processed trades yet.</p>"
+        : tradeHistory.map(t =>
+            `<p><b>${teams[t.fromTeam].name}</b> traded <b>${players[t.givePlayer].name}</b> for <b>${players[t.receivePlayer].name}</b> with <b>${teams[t.toTeam].name}</b><br><i>${t.date}</i></p>`
+        ).join("");
+}
+loadHistory();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Free Agency</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Free Agency</h1>
+
+<div class="container">
+
+    <h2>Free Agents</h2>
+    <div id="freeList"></div>
+
+    <h2>Pick Up Player</h2>
+    <label>Team:</label>
+    <select id="faTeam"></select>
+    <label>Player:</label>
+    <select id="faPlayer"></select>
+    <button onclick="pickup()">Pick Up Player</button>
+
+    <h2>Drop Player</h2>
+    <label>Team:</label>
+    <select id="dropTeam"></select>
+    <label>Player:</label>
+    <select id="dropPlayer"></select>
+    <button onclick="drop()">Drop Player</button>
+
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadUI() {
+    let freeAgents = players.map((p,i)=>({ ...p, id: i })).filter(p => p.team === null);
+    freeList.innerHTML = freeAgents.length === 0 ? "<p>No free agents available.</p>" :
+        freeAgents.map(p => `<p>${p.name} (${p.position})</p>`).join("");
+
+    faTeam.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+    dropTeam.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+
+    updateLists();
+}
+
+function updateLists() {
+    faPlayer.innerHTML = players.map((p,i)=>({ ...p, id: i }))
+        .filter(p => p.team === null)
+        .map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+
+    let t = Number(dropTeam.value);
+    dropPlayer.innerHTML = teams[t].players.map(pid => `<option value="${pid}">${players[pid].name}</option>`).join("");
+}
+
+dropTeam.onchange = updateLists;
+
+function pickup() {
+    let t = Number(faTeam.value);
+    let p = Number(faPlayer.value);
+    teams[t].players.push(p);
+    players[p].team = teams[t].name;
+    saveDB();
+    alert("Player added to " + teams[t].name);
+    loadUI();
+}
+
+function drop() {
+    let t = Number(dropTeam.value);
+    let p = Number(dropPlayer.value);
+
+    teams[t].players = teams[t].players.filter(x => x !== p);
+    waivers.push({ player: p, fromTeam: t, expireTime: Date.now() + (48 * 3600000) });
+    players[p].team = null;
+
+    saveDB();
+    alert("Player sent to waivers.");
+    loadUI();
+}
+
+loadUI();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Free Agency</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Free Agency</h1>
+
+<div class="container">
+
+    <h2>Free Agents</h2>
+    <div id="freeList"></div>
+
+    <h2>Pick Up Player</h2>
+    <label>Team:</label>
+    <select id="faTeam"></select>
+    <label>Player:</label>
+    <select id="faPlayer"></select>
+    <button onclick="pickup()">Pick Up Player</button>
+
+    <h2>Drop Player</h2>
+    <label>Team:</label>
+    <select id="dropTeam"></select>
+    <label>Player:</label>
+    <select id="dropPlayer"></select>
+    <button onclick="drop()">Drop Player</button>
+
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadUI() {
+    let freeAgents = players.map((p,i)=>({ ...p, id: i })).filter(p => p.team === null);
+    freeList.innerHTML = freeAgents.length === 0 ? "<p>No free agents available.</p>" :
+        freeAgents.map(p => `<p>${p.name} (${p.position})</p>`).join("");
+
+    faTeam.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+    dropTeam.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+
+    updateLists();
+}
+
+function updateLists() {
+    faPlayer.innerHTML = players.map((p,i)=>({ ...p, id: i }))
+        .filter(p => p.team === null)
+        .map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+
+    let t = Number(dropTeam.value);
+    dropPlayer.innerHTML = teams[t].players.map(pid => `<option value="${pid}">${players[pid].name}</option>`).join("");
+}
+
+dropTeam.onchange = updateLists;
+
+function pickup() {
+    let t = Number(faTeam.value);
+    let p = Number(faPlayer.value);
+    teams[t].players.push(p);
+    players[p].team = teams[t].name;
+    saveDB();
+    alert("Player added to " + teams[t].name);
+    loadUI();
+}
+
+function drop() {
+    let t = Number(dropTeam.value);
+    let p = Number(dropPlayer.value);
+
+    teams[t].players = teams[t].players.filter(x => x !== p);
+    waivers.push({ player: p, fromTeam: t, expireTime: Date.now() + (48 * 3600000) });
+    players[p].team = null;
+
+    saveDB();
+    alert("Player sent to waivers.");
+    loadUI();
+}
+
+loadUI();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Matchups</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Weekly Matchups</h1>
+
+<div class="container">
+    <h2>Create Matchup</h2>
+    <select id="teamA"></select>
+    <select id="teamB"></select>
+    <input id="week" placeholder="Week Number">
+    <button onclick="addMatchup()">Add Matchup</button>
+
+    <h2>Schedule</h2>
+    <div id="matchList"></div>
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadTeamsForSchedule() {
+    teamA.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+    teamB.innerHTML = teams.map((t,i)=>`<option value="${i}">${t.name}</option>`).join("");
+    loadMatchups();
+}
+
+function addMatchup() {
+    matchups.push({
+        week: Number(week.value),
+        teamA: Number(teamA.value),
+        teamB: Number(teamB.value),
+        scoreA: 0,
+        scoreB: 0
+    });
+    saveDB();
+    loadMatchups();
+}
+
+function loadMatchups() {
+    matchList.innerHTML = matchups.length === 0
+      ? "<p>No matchups set.</p>"
+      : matchups.map(m =>
+        `<p>Week ${m.week}: <b>${teams[m.teamA].name}</b> vs <b>${teams[m.teamB].name}</b></p>`
+      ).join("");
+}
+
+loadTeamsForSchedule();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Admin Panel</h1>
+
+<div class="container">
+    <label>Select Player:</label>
+    <select id="playerSelect"></select>
+
+    <h2>Update Stats</h2>
+    <input id="goals" placeholder="Goals">
+    <input id="assists" placeholder="Assists">
+    <input id="saves" placeholder="Saves">
+    <input id="shots" placeholder="Shots">
+    <input id="demos" placeholder="Demos">
+    <button onclick="updateStats()">Submit Stats</button>
+
+    <h2>Update Contract</h2>
+    <input id="contractYears" placeholder="Contract Years">
+    <input id="contractSalary" placeholder="Salary">
+    <button onclick="updateContract()">Update Contract</button>
+</div>
+
+<script src="script.js"></script>
+<script>
+function loadPlayersForAdmin() {
+    playerSelect.innerHTML = players.map((p,i)=>
+        `<option value="${i}">${p.name}</option>`
+    ).join("");
+}
+
+function updateStats() {
+    let id = Number(playerSelect.value);
+    players[id].stats = {
+        goals: Number(goals.value),
+        assists: Number(assists.value),
+        saves: Number(saves.value),
+        shots: Number(shots.value),
+        demos: Number(demos.value)
+    };
+    players[id].points = calculatePoints(players[id].stats);
+    saveDB();
+    alert("Stats updated for " + players[id].name);
+}
+
+function updateContract() {
+    let id = Number(playerSelect.value);
+    players[id].contract.years = Number(contractYears.value);
+    players[id].contract.salary = Number(contractSalary.value);
+    saveDB();
+    alert("Contract updated for " + players[id].name);
+}
+
+loadPlayersForAdmin();
+</script>
+</body>
+</html>
